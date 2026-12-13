@@ -52,6 +52,13 @@ body.cine::before{top:0}body.cine::after{bottom:0}
 #hpb{width:150px;height:8px;background:#0008;border-radius:4px;margin-top:4px;overflow:hidden}
 #hpf{display:block;height:100%;width:100%;background:#e63946}
 #hurt{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(transparent 55%,rgba(230,30,40,.6));z-index:3}
+#game.old{filter:grayscale(1) contrast(1.25) brightness(1.05)}
+#grain{position:absolute;inset:0;pointer-events:none;display:none;z-index:2;opacity:.35;mix-blend-mode:overlay;background-size:160px 160px}
+#vig{position:absolute;inset:0;pointer-events:none;display:none;z-index:2;background:radial-gradient(transparent 50%,rgba(0,0,0,.55))}
+body.oldf #grain,body.oldf #vig{display:block}
+.orow{display:flex;align-items:center;gap:10px;margin:4px 0}.orow span{width:140px}
+.orow select{font:inherit;background:#0006;color:inherit;border:1px solid #fff6;border-radius:8px;padding:4px 8px}
+.orow select option{color:#000}
 #tc{display:none;position:absolute;inset:0;z-index:4;pointer-events:none}
 body.touch:not(.menu) #tc{display:block}
 body.touch #hint{display:none}
@@ -84,7 +91,7 @@ body.menu #hud,body.menu #hint{display:none}
 </head>
 <body>
 <canvas id="game"></canvas><div id="ret"></div>
-<div id="hurt"></div><div id="hud"><b id="sc"></b><span id="sub"></span><div id="hpb"><i id="hpf"></i></div></div>
+<div id="grain"></div><div id="vig"></div><div id="hurt"></div><div id="hud"><b id="sc"></b><span id="sub"></span><div id="hpb"><i id="hpf"></i></div></div>
 <div id="toast"></div>
 <div id="mission"></div><div id="dlg"></div><div id="arrow"></div>
 <div id="hint">W/A/S/D: moverte · Clic: telaraña al edificio marcado · Espacio: saltar · E: correr · W contra una pared: trepar · V: vista · I: mapa · F: coche · T: hablar · Q: golpear · R: red · ratón: mirar · P: pausa</div>
@@ -105,14 +112,21 @@ body.menu #hud,body.menu #hint{display:none}
 <button class="mi" id="bInv">Invitar</button>
 <button class="mi" id="bUpd">Actualizaciones</button>
 <button class="mi" id="bCtl">Controles</button>
+<button class="mi" id="bOpt">Opciones</button>
 <button class="mi" id="bCre">Créditos</button>
 </nav>
 
-<div class="pn" data-pn="ctl"><div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center"><button class="opt" id="bView"></button><label><input type="checkbox" id="toon"> Estilo cómic</label><button class="opt" id="bRst">Reiniciar historia</button><label>Sensibilidad <input type="range" id="sens" min="0.4" max="2.5" step="0.1" value="1"></label></div></div>
+<div class="pn" data-pn="ctl"><div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center"><button class="opt" id="bView"></button><label><input type="checkbox" id="toon"> <span id="lToon">Estilo cómic</span></label><label><input type="checkbox" id="oldf"> <span id="lOld">Cine antiguo (B/N)</span></label><button class="opt" id="bRst">Reiniciar historia</button><label><span id="lSens">Sensibilidad</span> <input type="range" id="sens" min="0.4" max="2.5" step="0.1" value="1"></label></div></div>
 <div class="pn" data-pn="upd"><b>Novedades</b><ul><li>Modo historia de 42 misiones en 6 capítulos, con cinemáticas y los mensajes de Tipson.</li><li>Combate: golpes (Q), redes (R), matones, jefe final y barra de vida.</li><li>Modo online con código de sala.</li><li>20 personas con las que hablar.</li><li>8 modelos de coche con colisiones.</li><li>Selector de personajes en el menú.</li><li>Día y noche, con cielo, luna y estrellas.</li><li>Gente por la calle con la que puedes hablar.</li><li>Robar coches en modo libre.</li><li>Cada edificio tiene un diseño distinto.</li><li>Puertas luminosas: entra en los vestíbulos de los edificios.</li><li>Trepar paredes, saltar con Espacio y correr con E.</li><li>Ciudad con calles, coches, farolas y carteles de neón.</li><li>Balanceo y animaciones del héroe mejorados.</li></ul></div>
-<div class="pn" data-pn="onl"><b>Modo online con un amigo</b><br><div id="onst">Comprobando conexión online...</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center"><button class="opt" id="bCrea">Crear sala</button><input id="ocode" maxlength="8" placeholder="Código" style="font:inherit;font-size:15px;padding:6px 10px;border-radius:9px;border:1px solid #fff6;background:#0006;color:inherit;width:110px"><button class="opt" id="bUne">Unirme</button><button class="opt" id="bSal">Salir de la sala</button></div><div id="olist" style="margin-top:6px"></div></div>
+<div class="pn" data-pn="opt"><b id="oSnd">Sonido</b>
+<div class="orow"><span id="oVol">Volumen general</span><input type="range" id="vVol" min="0" max="100" value="80"></div>
+<div class="orow"><span id="oMus">Música</span><input type="range" id="vMus" min="0" max="100" value="50"></div>
+<div class="orow"><span id="oFx">Efectos</span><input type="range" id="vFx" min="0" max="100" value="90"></div>
+<b id="oLng">Idioma</b><div class="orow"><select id="selLang"></select></div>
+<b id="oGfx">Gráficos</b><div class="orow"><span id="oQ">Calidad</span><select id="selQ"><option value="0">Baja</option><option value="1">Media</option><option value="2">Alta</option></select></div></div>
+<div class="pn" data-pn="onl"><b>Modo online con un amigo</b><br><div id="onst">Comprobando conexión online...</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center"><button class="opt" id="bCrea">Crear sala</button><input id="ocode" maxlength="8" placeholder="Código" style="font:inherit;font-size:15px;padding:6px 10px;border-radius:9px;border:1px solid #fff6;background:#0006;color:inherit;width:110px"><button class="opt" id="bUne">Unirme</button><button class="opt" id="bSal">Salir de la sala</button><button class="opt" id="bTp">Ir con mi amigo</button></div><div id="olist" style="margin-top:6px"></div></div>
 <div class="pn" data-pn="chr"><div id="chrs"></div></div>
-<div class="pn" data-pn="cre"><b>Las increíbles aventuras de Rope Man</b><br>Juego creado con Claude, de Anthropic.<br>Motor gráfico: three.js.<br>Personaje, ciudad e historia originales.</div>
+<div class="pn" data-pn="cre"><b id="crT">Las increíbles aventuras de Rope Man</b><br><span id="crM">Creado por ElMorkius</span><br>Hecho con ayuda de Claude, de Anthropic.<br>Motor gráfico: three.js.<br>Personaje, ciudad e historia originales.</div>
 <details open class="pn" data-pn="ctl"><summary>Controles</summary>
 W/A/S/D: moverte (adelante, izquierda, atrás, derecha)<br>
 Clic: lanzas la telaraña al edificio marcado con el punto rojo · Espacio: saltar<br>
@@ -188,7 +202,7 @@ const bc=new THREE.Group();bc.visible=false;S.add(bc);
 const beam=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.2,600,14,1,true),new THREE.MeshBasicMaterial({color:0xffc83d,transparent:true,opacity:0.3,fog:false,side:THREE.DoubleSide}));beam.position.y=300;bc.add(beam);
 const bOrb=new THREE.Mesh(new THREE.SphereGeometry(3,16,12),new THREE.MeshBasicMaterial({color:0xffc83d,fog:false}));bc.add(bOrb);
 // ---------- ciudad por chunks
-const CS=72,RAD=touchUI?3:4;
+const CS=72;let RAD=touchUI?3:4;
 function hs(i,j,k){let h=(i*374761393+j*668265263+k*2147483647)|0;h=(h^(h>>>13))*1274126177;return((h^(h>>>16))>>>0)/4294967295}
 function wt(){const c=document.createElement('canvas');c.width=64;c.height=64;const x=c.getContext('2d');x.fillStyle='#1c1546';x.fillRect(0,0,64,64);
   for(let j=0;j<4;j++)for(let i=0;i<4;i++){x.fillStyle=Math.random()>0.45?'#ffd98a':'#2f2570';x.fillRect(i*16+4,j*16+4,8,9)}
@@ -351,9 +365,9 @@ function upd(fx,fz){
 }
 // ---------- estado
 const pos=new THREE.Vector3(36,3,36),vel=new THREE.Vector3(),anc=new THREE.Vector3(),cam=new THREE.Vector3(),hp=new THREE.Vector3();
-let yaw=0,pitch=0,att=false,L=0,state='ready',orbsGot=0,steerK=0,steerP=0,pitchP=0,kW=0,kS=0,kA=0,kD=0,shootT=0,relT=9,last=0,climb=false,wn=null,wtop=0,ct=0,noClimb=0,jumpT=9,gnd=false,shootArm=0,shootLat=0,rp=0,inside=false,swingD=0,runD=0,climbD=0,chIdx=0,landT=9,drv=null,nearCar=null,nearNpc=null,hrs=17.6,sAng=0,KC=1,hitCd=0,php=100,hpT=0,punchT=9,punchArm=0,punchCd=0,netCd=0,netT=9,combo=0,comboT=0,kills=0,thugT=8,onlineOn=false,presT=0,cine=null,cineT=0,cineI=0,cineCb=null,cineEnding=false,talkK=-1,wasG=false,lastVy=0,spd=0,sprint=false,idleT=0,mode='free',pname='Rope Man',mi=0,mtime=0,orbBase=0,tgt=null,fp=false,sens=1,tt=0;
-try{const s=JSON.parse(localStorage.getItem('telarana-ajustes'));if(s){fp=!!s.fp;sens=+s.sens||1;if(s.ch>=0&&s.ch<5)chIdx=s.ch|0}}catch(e){}
-function save(){try{localStorage.setItem('telarana-ajustes',JSON.stringify({fp:fp,sens:sens,ch:chIdx}))}catch(e){}}
+let yaw=0,pitch=0,att=false,L=0,state='ready',orbsGot=0,steerK=0,steerP=0,pitchP=0,kW=0,kS=0,kA=0,kD=0,shootT=0,relT=9,last=0,climb=false,wn=null,wtop=0,ct=0,noClimb=0,jumpT=9,gnd=false,shootArm=0,shootLat=0,rp=0,inside=false,swingD=0,runD=0,climbD=0,chIdx=0,landT=9,drv=null,nearCar=null,nearNpc=null,hrs=17.6,sAng=0,KC=1,hitCd=0,lang='es',vol=0.8,vmus=0.5,vfx=0.9,qual=touchUI?1:2,punchKick=false,php=100,hpT=0,punchT=9,punchArm=0,punchCd=0,netCd=0,netT=9,combo=0,comboT=0,kills=0,thugT=8,onlineOn=false,presT=0,cine=null,cineT=0,cineI=0,cineCb=null,cineEnding=false,talkK=-1,wasG=false,lastVy=0,spd=0,sprint=false,idleT=0,mode='free',pname='Rope Man',mi=0,mtime=0,orbBase=0,tgt=null,fp=false,sens=1,tt=0;
+try{const s=JSON.parse(localStorage.getItem('telarana-ajustes'));if(s){fp=!!s.fp;sens=+s.sens||1;if(s.ch>=0&&s.ch<5)chIdx=s.ch|0;if(typeof s.lang==='string')lang=s.lang;if(s.vol>=0)vol=+s.vol;if(s.vm>=0)vmus=+s.vm;if(s.vf>=0)vfx=+s.vf;if(s.q>=0&&s.q<=2)qual=s.q|0}}catch(e){}
+function save(){try{localStorage.setItem('telarana-ajustes',JSON.stringify({fp:fp,sens:sens,ch:chIdx,lang:lang,vol:vol,vm:vmus,vf:vfx,q:qual}))}catch(e){}}
 function steer(){return steerK!==0?steerK:steerP}
 function mdir(){const fx=Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=Math.sin(yaw),a=kD-kA,b=kW-kS;const x=fx*b+rx*a,z=fz*b+rz*a,l=Math.hypot(x,z);return l>0?{x:x/l,z:z/l,on:true}:{x:fx,z:fz,on:false}}
 function findAnchor(){
@@ -370,20 +384,20 @@ function findAnchor(){
   if(!best)return null;
   return new THREE.Vector3(best.x,Math.min(best.bx.h-1,Math.max(best.bx.b0+1,Math.max(pos.y+55,75))),best.z);
 }
-function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>{e.style.opacity=0},1300)}
+function toast(t){const e=$('toast');e.textContent=tr(t);e.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>{e.style.opacity=0},1300)}
 function press(){
   if(state!=='play')return;
   const t=findAnchor();if(mapOpen||drv)return;if(!t){toast('Sin edificio a la vista');return}
-  anc.copy(t);L=pos.distanceTo(anc);att=true;shootT=0;climb=false;
+  anc.copy(t);L=pos.distanceTo(anc);att=true;shootT=0;climb=false;sfx('web');
   const hv=Math.hypot(vel.x,vel.z),hx=fp||hv<=1?Math.sin(yaw):vel.x/hv,hz=fp||hv<=1?-Math.cos(yaw):vel.z/hv,lx=anc.x-pos.x,lz=anc.z-pos.z,ll=Math.hypot(lx,lz)||1,lat=(lz*hx-lx*hz)/ll;
   shootArm=lat>=0?0:1;shootLat=Math.min(1,Math.abs(lat));
 }
 function release(){if(att){att=false;relT=0;vel.multiplyScalar(1.1);if(vel.y>0)vel.y*=1.2}}
-function doJump(){if(state==='play'&&!mapOpen&&!drv){if(climb)wallJump();else if(gnd){vel.y=11;gnd=false;jumpT=0}}}
+function doJump(){if(state==='play'&&!mapOpen&&!drv){if(climb)wallJump();else if(gnd){vel.y=11;gnd=false;jumpT=0;sfx('jump')}}}
 function wallJump(){if(!wn)return;climb=false;noClimb=0.35;jumpT=0;vel.set(wn.nx*9,11,wn.nz*9);pos.x+=wn.nx*0.4;pos.z+=wn.nz*0.4}
 function locked(){return document.pointerLockElement===cv}
 function play(){
-  state='play';$('msg').style.display='none';
+  state='play';$('msg').style.display='none';audioInit();
   if(touchUI){try{const de=document.documentElement;if(de.requestFullscreen)de.requestFullscreen().catch(()=>{});if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}
   if(!locked()){try{const p=cv.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 }
@@ -503,7 +517,7 @@ function pause(){
   $('msg').style.display='flex';$('bPlay').style.display='block';
   if(locked())document.exitPointerLock();
 }
-function setView(v){fp=v;$('bView').textContent='Cámara: '+(fp?'1.ª persona':'3.ª persona');save()}
+function setView(v){fp=v;$('bView').textContent=tr(fp?'Cámara: 1.ª persona':'Cámara: 3.ª persona');save()}
 function step(dt){
   if(drv){driveStep(dt);return}
   noClimb-=dt;yaw+=steer()*1.7*dt*sens;
@@ -561,7 +575,7 @@ function step(dt){
 // animación del brazo: preparación, lanzamiento con latigazo de muñeca, sostén y recogida
 function poseArm(r,main,dt){
   let s=0,e=-0.1,w=0,c=1;
-  if(punchT<0.3&&(r===hA[1-punchArm]||r===fA[punchArm])){if(punchT<0.1){s=0.6;e=-1.5;w=0;c=1}else{s=-2.0;e=-0.05;w=-0.4;c=0.3}}else if(climb){const u=0.5+0.5*Math.sin(ct*2.6+(r===hA[0]||r===fA[0]?0:Math.PI));s=-1.6-1.3*u;e=-1.3+1.2*u;w=-0.3*u;c=1-u}else if(jumpT<0.5&&!att){s=-2.6;e=-0.2;c=0}else
+  const isP=(r===hA[1-punchArm]||r===fA[punchArm]);if(punchT<0.34&&isP){if(punchKick){s=0.4;e=-1.1;c=1}else if(punchT<0.08){s=0.9;e=-1.7;w=0.3;c=1}else if(punchT<0.17){s=-2.2;e=-0.02;w=-0.6;c=0.1}else{s=-1.2;e=-0.9;w=0;c=0.6}}else if(punchT<0.34&&!punchKick){s=-1.1;e=-1.7;w=0;c=1}else if(climb){const u=0.5+0.5*Math.sin(ct*2.6+(r===hA[0]||r===fA[0]?0:Math.PI));s=-1.6-1.3*u;e=-1.3+1.2*u;w=-0.3*u;c=1-u}else if(jumpT<0.5&&!att){s=-2.6;e=-0.2;c=0}else
   if(main){
     if(att){
       if(shootT<0.12){s=0.65;e=-1.6;w=0.4;c=1}
@@ -597,7 +611,10 @@ function render(t,dt){
   poseArm(hA[0],shootArm===1,dt);poseArm(hA[1],shootArm===0,dt);poseArm(fA[0],shootArm===0,dt);poseArm(fA[1],shootArm===1,dt);
   const lu=0.5+0.5*Math.sin(ct*2.6),rs=Math.sin(rp),ra=Math.min(1,0.2+spd*0.06);
   let lt=[0,0];
-  if(climb)lt=[-0.9*(1-lu),-0.9*lu];
+  if(punchT<0.34&&!climb){const kl=punchArm===0?1:0;
+    if(punchKick){const v=punchT<0.08?0.6:(punchT<0.26?-1.6:0);lt=[0.1,0.1];lt[kl]=v}
+    else if(punchT<0.17){lt=[0,0];lt[1-kl]=-0.7;lt[kl]=0.5}}
+  else if(climb)lt=[-0.9*(1-lu),-0.9*lu];
   else if(jumpT<0.5||landT<0.25)lt=[-0.7,-0.7];
   else if(att)lt=[0.35,0.25];
   else if(!gnd)lt=[-0.4,0.3];
@@ -612,8 +629,9 @@ function render(t,dt){
   else if(att){bx=-0.22}
   else if(relT<0.7)bx=0.85;
   else bx=vel.y<-3?0.55:0.15;
+  if(punchT<0.34&&!climb){bx=punchKick?(punchT<0.1?-0.3:0.15):(punchT<0.08?-0.1:(punchT<0.17?0.5:0.2))}
   const bq=Math.min(1,12*dt);body.position.y+=(by-body.position.y)*bq;body.rotation.x+=(bx-body.rotation.x)*bq;body.scale.y+=(bs-body.scale.y)*bq;
-  const tw=(att?(shootT<0.12?-0.35:(shootT<0.3?0.3:0.1)):0)*(shootArm===0?1:-1)+(punchT<0.3?(punchT<0.1?-0.3:0.35)*(punchArm===0?1:-1):0);body.rotation.y+=(tw-body.rotation.y)*Math.min(1,16*dt);
+  const tw=(att?(shootT<0.12?-0.35:(shootT<0.3?0.3:0.1)):0)*(shootArm===0?1:-1)+(punchT<0.34&&!punchKick?(punchT<0.08?-0.5:(punchT<0.17?0.6:0.2))*(punchArm===0?1:-1):0);body.rotation.y+=(tw-body.rotation.y)*Math.min(1,16*dt);
   const cp=Math.cos(pitch),sp=Math.sin(pitch);
   if(FP){
     C.position.set(pos.x,pos.y+0.9,pos.z);cam.copy(C.position);
@@ -643,7 +661,7 @@ function render(t,dt){
   $('sc').textContent=pname;
   nearCar=(mode==='free'&&!drv)?carNear():null;nearNpc=drv?null:npcNear();
   const hh=Math.floor(hrs),mn=Math.floor((hrs-hh)*60);
-  $('sub').textContent=(drv?'Conduciendo · ':'Altura '+Math.round(pos.y)+' m · ')+Math.round((drv?Math.abs(drv.v2):vel.length())*3.6)+' km/h · '+('0'+hh).slice(-2)+':'+('0'+mn).slice(-2)+(drv?'  ·  F: salir':(nearCar?'  ·  F: robar coche':''))+(nearNpc?'  ·  T: hablar con '+NPCS[nearNpc.k][0]:'')+(onCode&&nroom?'  ·  Sala '+onCode.toUpperCase()+' ('+(onN+1)+')':'');
+  $('sub').textContent=(drv?tr('Conduciendo')+' · ':tr('Altura')+' '+Math.round(pos.y)+' m · ')+Math.round((drv?Math.abs(drv.v2):vel.length())*3.6)+' km/h · '+('0'+hh).slice(-2)+':'+('0'+mn).slice(-2)+(drv?'  ·  '+tr('F: salir'):(nearCar?'  ·  '+tr('F: robar coche'):''))+(nearNpc?'  ·  '+tr('T: hablar con')+' '+NPCS[nearNpc.k][0]:'')+(onCode&&nroom?'  ·  '+tr('Sala')+' '+onCode.toUpperCase()+' ('+(onN+1)+')':'');
   hrs=(hrs+dt*0.05)%24;updSky();updNpcs(dt);renderCombat(dt);remotesUpd(dt);presSend(dt);
   lastVy=vel.y;R.render(S,C);drawRain(dt);if(state==='play'){drawMini();if(mapOpen)drawFull()}
 }
@@ -815,13 +833,13 @@ function spawnThug(x,z,boss,alert){
   t.mats.forEach(m=>m.color.setHex(boss?0x1a1a2a:0x3b1218));return t;
 }
 function spawnWave(m){const n=m.type==='webfight'?m.n+1:m.n;for(let i=0;i<n;i++){const a=hs(i,m.n,3)*6.283,r=22+hs(i,m.n,5)*18;spawnThug(pos.x+Math.cos(a)*r,pos.z+Math.sin(a)*r,false,true)}if(m.boss)spawnThug(pos.x+30,pos.z+30,true,true)}
-function hurt(n,fx,fz){if(drv||cine)return;php-=n;hpT=0;hurtF=0.55;vel.x+=fx*7;vel.z+=fz*7;vel.y=Math.max(vel.y,3);if(att){att=false;relT=0}if(php<=0)die2()}
+function hurt(n,fx,fz){if(drv||cine)return;php-=n;hpT=0;hurtF=0.55;sfx('hurt');vel.x+=fx*7;vel.z+=fz*7;vel.y=Math.max(vel.y,3);if(att){att=false;relT=0}if(php<=0)die2()}
 function die2(){php=100;pos.set(36,0.8,36);vel.set(0,0,0);att=false;climb=false;toast('Te han derrotado. Vuelves a la plaza central.');for(const t of thugs)if(t.act&&!t.alert){t.act=false;t.g.visible=false;t.bar.visible=false}}
-function killThug(t){t.act=false;t.g.visible=false;t.bar.visible=false;kills++;fightK++;if(t.boss)bossDown=true;toast('Derrotado · total '+kills)}
-function hitThug(t,dmg,fx,fz,kb){t.hp-=dmg;t.kx=fx*kb;t.kz=fz*kb;t.st=0.35;t.fl=0.15;if(t.hp<=0)killThug(t)}
+function killThug(t){t.act=false;t.g.visible=false;t.bar.visible=false;kills++;fightK++;sfx('kill');if(t.boss)bossDown=true;toast('Derrotado · total '+kills)}
+function hitThug(t,dmg,fx,fz,kb){hitFxT=0;hitFx.position.set(t.x,2.4,t.z);shakeT=0.25;sfx('hit');t.hp-=dmg;t.kx=fx*kb;t.kz=fz*kb;t.st=0.35;t.fl=0.15;if(t.hp<=0)killThug(t)}
 function punch(){
   if(punchCd>0||drv||cine||mapOpen||state!=='play')return;
-  punchCd=0.4;punchT=0;punchArm=1-punchArm;combo=comboT>0?combo+1:1;comboT=1.1;
+  punchCd=0.4;punchT=0;punchArm=1-punchArm;combo=comboT>0?combo+1:1;comboT=1.1;punchKick=combo%3===0;sfx(punchKick?'kick':'punch');
   const fx=Math.sin(yaw),fz=-Math.cos(yaw);
   for(const t of thugs){if(!t.act)continue;const dx=t.x-pos.x,dz=t.z-pos.z,d=Math.hypot(dx,dz)||0.001;
     if(d<4.8*(t.boss?1.3:1)&&pos.y<8&&((dx*fx+dz*fz)/d>0.15||d<2.2)){const big=combo%3===0;hitThug(t,(t.web>0?2:1)*(big?2:1),dx/d,dz/d,big?12:7)}}
@@ -829,7 +847,7 @@ function punch(){
 }
 function webShot(){
   if(netCd>0||drv||cine||mapOpen||state!=='play')return;
-  netCd=1.2;punchT=0;punchArm=0;netT=0;
+  netCd=1.2;punchT=0;punchArm=0;netT=0;punchKick=false;sfx('web');
   const fx=Math.sin(yaw),fz=-Math.cos(yaw);let best=null,bd=1e9;
   for(const t of thugs){if(!t.act)continue;const dx=t.x-pos.x,dz=t.z-pos.z,d=Math.hypot(dx,dz);if(d<42&&d>1&&(dx*fx+dz*fz)/d>0.82&&d<bd){bd=d;best=t}}
   netTgt=best;
@@ -865,6 +883,9 @@ function updThugs(dt){
 }
 function renderCombat(dt){
   punchT+=dt;netT+=dt;
+  hitFxT+=dt;if(hitFxT<0.22){hitFx.visible=true;hitFx.scale.setScalar(1+hitFxT*18);hitFx.material.opacity=0.9*(1-hitFxT/0.22)}else hitFx.visible=false;
+  if(shakeT>0){shakeT-=dt;C.position.x+=(Math.random()-0.5)*shakeT*1.6;C.position.y+=(Math.random()-0.5)*shakeT*1.6}
+  if(AC&&eng){const v=drv?Math.abs(drv.v2):0;engG.gain.value=drv?0.06:0;eng.frequency.value=38+v*5}
   $('hpf').style.width=Math.max(0,php)+'%';hurtF=Math.max(0,hurtF-dt*1.8);$('hurt').style.opacity=hurtF;
   if(netT<0.3&&state==='play'){const F=(fp||inside)&&!drv&&!cine;if(F)C.updateMatrixWorld(true);else hero.updateMatrixWorld(true);
     (F?fA[0]:hA[1]).tip.getWorldPosition(hp);const a=netL.geometry.attributes.position;a.setXYZ(0,hp.x,hp.y,hp.z);a.setXYZ(1,netEnd.x,netEnd.y,netEnd.z);a.needsUpdate=true;netL.visible=true}
@@ -888,7 +909,7 @@ function mkAvatar(chi,nm){
 function remotesUpd(dt){
   if(!nroom)return;
   const ps=nroom.peers(),seen={};let cnt=0;
-  for(const p of ps){if(p.isMe){myPeer=p.peer;continue}
+  for(const p of ps){if(p.sameTab){myPeer=p.peer;continue}
     const pr=p.presence||{};if(typeof pr.x!=='number')continue;cnt++;seen[p.peer]=1;
     const nm=String(pr.nm||'Amigo').replace(/[<>&]/g,'').slice(0,16),chi=(pr.ch|0);
     let r=remotes[p.peer];
@@ -904,7 +925,7 @@ function remotesUpd(dt){
     const sw=sp>1?Math.sin(performance.now()/110)*0.7:0;
     r.legs[0].rotation.x=sw;r.legs[1].rotation.x=-sw;r.arms[0].rotation.x=-sw*0.8;r.arms[1].rotation.x=r.pa?-1.8:sw*0.8;
   }
-  $('olist').textContent='Jugadores en la sala: '+(cnt+1);
+  $('olist').textContent='Jugadores en la sala: '+(cnt+1)+(nroom.connected()?'':' (reconectando...)');
 }
 function presSend(dt){if(!nroom)return;presT-=dt;if(presT>0)return;presT=0.07;try{nroom.presence({x:+pos.x.toFixed(1),y:+pos.y.toFixed(1),z:+pos.z.toFixed(1),yaw:+yaw.toFixed(2),ch:chIdx,nm:pname,dr:drv?1:0,pa:punchT<0.3?1:0}).catch(()=>{})}catch(e){}}
 function newCode(){const a='abcdefghjkmnpqrstuvwxyz23456789';let s='';for(let i=0;i<5;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
@@ -913,7 +934,7 @@ async function joinOnline(code){
   if(!roomNS){toast('El modo online no está disponible en esta versión');return}
   leaveOnline();
   try{nroom=await roomNS.join('rm-'+code);onCode=code;onlineOn=true;$('onst').textContent='Sala '+code.toUpperCase()+' · pásale este código a tu amigo para que se una.';startFree()}
-  catch(e){nroom=null;onlineOn=false;toast('No se pudo entrar en la sala')}
+  catch(e){nroom=null;onlineOn=false;$('onst').textContent='No se pudo entrar en la sala ('+((e&&e.code)||'error')+'). '+((e&&e.code==='not_permitted')?'Tu cuenta no tiene permiso para usar salas.':'Inténtalo de nuevo.');toast('No se pudo entrar en la sala')}
 }
 (async()=>{
   try{
@@ -923,6 +944,69 @@ async function joinOnline(code){
     else $('onst').textContent='El modo online solo funciona al abrir el juego desde su enlace de claude.ai (no en el APK).';
   }catch(e){$('onst').textContent='El modo online no está disponible aquí.'}
 })();
+const KEYS_ES=['Continuar','Jugar','Modo historia','Modo libre','Personajes','Online','Invitar','Actualizaciones','Controles','Opciones','Créditos','Sonido','Volumen general','Música','Efectos','Idioma','Gráficos','Calidad','Baja','Media','Alta','Sensibilidad','Reiniciar historia','Estilo cómic','Cine antiguo (B/N)','Saltar ▸','Mapa','Menú','Coche','Hablar','Golpe','Red','Telaraña','Saltar','Correr','Vista','Altura','Conduciendo','F: salir','F: robar coche','T: hablar con','Sala','Cámara: 1.ª persona','Cámara: 3.ª persona','Las increíbles aventuras de Rope Man','Creado por ElMorkius','Sin edificio a la vista','Sin objetivo para la red','No hay nadie cerca','No hay ningún coche cerca','Solo puedes robar coches en el modo libre','¡Te ha golpeado un coche!','Has salido del coche','¡No golpees a los civiles!','Te han derrotado. Vuelves a la plaza central.','¡Misión cumplida!','Historia reiniciada','Enlace copiado'];
+const LANGS={
+ en:['Continue','Play','Story mode','Free mode','Characters','Online','Invite','Updates','Controls','Options','Credits','Sound','Master volume','Music','Effects','Language','Graphics','Quality','Low','Medium','High','Sensitivity','Reset story','Comic style','Old film (B/W)','Skip ▸','Map','Menu','Car','Talk','Punch','Net','Web','Jump','Run','View','Height','Driving','F: exit','F: steal car','T: talk to','Room','Camera: 1st person','Camera: 3rd person','The Incredible Adventures of Rope Man','Created by ElMorkius','No building in sight','No target for the net','Nobody nearby','No car nearby','You can only steal cars in free mode','A car hit you!','You left the car','Do not hit civilians!','You were defeated. Back to the central plaza.','Mission complete!','Story reset','Link copied'],
+ fr:['Continuer','Jouer','Mode histoire','Mode libre','Personnages','En ligne','Inviter','Mises à jour','Commandes','Options','Crédits','Son','Volume général','Musique','Effets','Langue','Graphismes','Qualité','Basse','Moyenne','Haute','Sensibilité','Réinitialiser l’histoire','Style BD','Vieux film (N/B)','Passer ▸','Carte','Menu','Voiture','Parler','Coup','Filet','Toile','Sauter','Courir','Vue','Altitude','Conduite','F : sortir','F : voler la voiture','T : parler à','Salle','Caméra : 1re personne','Caméra : 3e personne','Les incroyables aventures de Rope Man','Créé par ElMorkius','Aucun bâtiment en vue','Aucune cible pour le filet','Personne à proximité','Aucune voiture à proximité','Vous ne pouvez voler des voitures qu’en mode libre','Une voiture vous a percuté !','Vous êtes sorti de la voiture','Ne frappez pas les civils !','Vous avez été vaincu. Retour à la place centrale.','Mission accomplie !','Histoire réinitialisée','Lien copié'],
+ de:['Weiter','Spielen','Story-Modus','Freier Modus','Charaktere','Online','Einladen','Updates','Steuerung','Optionen','Credits','Ton','Gesamtlautstärke','Musik','Effekte','Sprache','Grafik','Qualität','Niedrig','Mittel','Hoch','Empfindlichkeit','Story zurücksetzen','Comic-Stil','Alter Film (S/W)','Überspringen ▸','Karte','Menü','Auto','Sprechen','Schlag','Netz','Netz','Springen','Rennen','Ansicht','Höhe','Fahren','F: aussteigen','F: Auto stehlen','T: sprechen mit','Raum','Kamera: 1. Person','Kamera: 3. Person','Die unglaublichen Abenteuer von Rope Man','Erstellt von ElMorkius','Kein Gebäude in Sicht','Kein Ziel für das Netz','Niemand in der Nähe','Kein Auto in der Nähe','Autos kannst du nur im freien Modus stehlen','Ein Auto hat dich getroffen!','Du bist ausgestiegen','Schlag keine Zivilisten!','Du wurdest besiegt. Zurück zum zentralen Platz.','Mission erfüllt!','Story zurückgesetzt','Link kopiert'],
+ it:['Continua','Gioca','Modalità storia','Modalità libera','Personaggi','Online','Invita','Aggiornamenti','Controlli','Opzioni','Crediti','Suono','Volume generale','Musica','Effetti','Lingua','Grafica','Qualità','Bassa','Media','Alta','Sensibilità','Reimposta storia','Stile fumetto','Vecchio film (B/N)','Salta ▸','Mappa','Menu','Auto','Parla','Pugno','Rete','Ragnatela','Salta','Corri','Vista','Altezza','Guida','F: scendi','F: ruba auto','T: parla con','Stanza','Camera: 1ª persona','Camera: 3ª persona','Le incredibili avventure di Rope Man','Creato da ElMorkius','Nessun edificio in vista','Nessun bersaglio per la rete','Nessuno nelle vicinanze','Nessuna auto nelle vicinanze','Puoi rubare auto solo in modalità libera','Un’auto ti ha colpito!','Sei sceso dall’auto','Non colpire i civili!','Sei stato sconfitto. Torni alla piazza centrale.','Missione completata!','Storia reimpostata','Link copiato'],
+ pt:['Continuar','Jogar','Modo história','Modo livre','Personagens','Online','Convidar','Atualizações','Controles','Opções','Créditos','Som','Volume geral','Música','Efeitos','Idioma','Gráficos','Qualidade','Baixa','Média','Alta','Sensibilidade','Reiniciar história','Estilo quadrinhos','Filme antigo (P/B)','Pular ▸','Mapa','Menu','Carro','Falar','Soco','Rede','Teia','Pular','Correr','Visão','Altura','Dirigindo','F: sair','F: roubar carro','T: falar com','Sala','Câmera: 1ª pessoa','Câmera: 3ª pessoa','As incríveis aventuras de Rope Man','Criado por ElMorkius','Nenhum prédio à vista','Sem alvo para a rede','Ninguém por perto','Nenhum carro por perto','Você só pode roubar carros no modo livre','Um carro atingiu você!','Você saiu do carro','Não bata em civis!','Você foi derrotado. Volta à praça central.','Missão cumprida!','História reiniciada','Link copiado'],
+ ca:['Continua','Juga','Mode història','Mode lliure','Personatges','En línia','Convida','Actualitzacions','Controls','Opcions','Crèdits','So','Volum general','Música','Efectes','Idioma','Gràfics','Qualitat','Baixa','Mitjana','Alta','Sensibilitat','Reinicia la història','Estil còmic','Cinema antic (B/N)','Salta ▸','Mapa','Menú','Cotxe','Parla','Cop','Xarxa','Teranyina','Salta','Corre','Vista','Alçada','Conduint','F: sortir','F: robar cotxe','T: parlar amb','Sala','Càmera: 1a persona','Càmera: 3a persona','Les increïbles aventures de Rope Man','Creat per ElMorkius','Cap edifici a la vista','Cap objectiu per a la xarxa','Ningú a prop','Cap cotxe a prop','Només pots robar cotxes en mode lliure','Un cotxe t’ha atropellat!','Has sortit del cotxe','No pequis els civils!','T’han derrotat. Tornes a la plaça central.','Missió complerta!','Història reiniciada','Enllaç copiat'],
+ zh:['继续','开始游戏','剧情模式','自由模式','角色','在线','邀请','更新','操作','选项','制作人员','声音','总音量','音乐','音效','语言','画面','画质','低','中','高','灵敏度','重置剧情','漫画风格','老电影（黑白）','跳过 ▸','地图','菜单','汽车','交谈','出拳','网','蛛丝','跳跃','奔跑','视角','高度','驾驶中','F：下车','F：偷车','T：与其交谈','房间','相机：第一人称','相机：第三人称','Rope Man 的不可思议冒险','制作：ElMorkius','视野内没有建筑','没有可以发射网的目标','附近没有人','附近没有汽车','只有在自由模式中才能偷车','被汽车撞了！','你下车了','不要打平民！','你被击败了，回到中央广场。','任务完成！','剧情已重置','链接已复制'],
+ ja:['続ける','プレイ','ストーリーモード','フリーモード','キャラクター','オンライン','招待','アップデート','操作方法','オプション','クレジット','サウンド','全体音量','音楽','効果音','言語','グラフィック','画質','低','中','高','感度','ストーリーをリセット','コミック風','古い映画（白黒）','スキップ ▸','マップ','メニュー','車','話す','パンチ','ネット','ウェブ','ジャンプ','走る','視点','高さ','運転中','F：降りる','F：車を盗む','T：話しかける','ルーム','カメラ：一人称','カメラ：三人称','ロープマンの驚くべき冒険','制作：ElMorkius','近くに建物がありません','ネットの標的がありません','近くに誰もいません','近くに車がありません','車を盗めるのはフリーモードだけです','車にはねられた！','車から降りました','市民を殴らないで！','倒されました。中央広場に戻ります。','ミッション完了！','ストーリーをリセットしました','リンクをコピーしました'],
+ ru:['Продолжить','Играть','Режим сюжета','Свободный режим','Персонажи','Онлайн','Пригласить','Обновления','Управление','Настройки','Титры','Звук','Общая громкость','Музыка','Эффекты','Язык','Графика','Качество','Низкое','Среднее','Высокое','Чувствительность','Сбросить сюжет','Стиль комикса','Старое кино (Ч/Б)','Пропустить ▸','Карта','Меню','Машина','Говорить','Удар','Сеть','Паутина','Прыжок','Бег','Вид','Высота','За рулём','F: выйти','F: угнать машину','T: говорить с','Комната','Камера: от 1-го лица','Камера: от 3-го лица','Невероятные приключения Rope Man','Создано ElMorkius','Нет зданий поблизости','Нет цели для сети','Рядом никого нет','Рядом нет машин','Угонять машины можно только в свободном режиме','Вас сбила машина!','Вы вышли из машины','Не бейте гражданских!','Вас победили. Возвращение на центральную площадь.','Задание выполнено!','Сюжет сброшен','Ссылка скопирована'],
+ ko:['계속하기','플레이','스토리 모드','자유 모드','캐릭터','온라인','초대','업데이트','조작법','옵션','크레딧','사운드','전체 볼륨','음악','효과음','언어','그래픽','품질','낮음','보통','높음','감도','스토리 초기화','만화 스타일','옛날 영화(흑백)','건너뛰기 ▸','지도','메뉴','자동차','대화','펀치','그물','거미줄','점프','달리기','시점','높이','운전 중','F: 내리기','F: 차 훔치기','T: 대화하기','방','카메라: 1인칭','카메라: 3인칭','로프맨의 놀라운 모험','제작: ElMorkius','근처에 건물이 없습니다','그물을 던질 대상이 없습니다','근처에 아무도 없습니다','근처에 자동차가 없습니다','자유 모드에서만 차를 훔칠 수 있습니다','자동차에 치였습니다!','차에서 내렸습니다','민간인을 때리지 마세요!','패배했습니다. 중앙 광장으로 돌아갑니다.','미션 완료!','스토리가 초기화되었습니다','링크가 복사되었습니다'],
+ tr:['Devam','Oyna','Hikâye modu','Serbest mod','Karakterler','Çevrimiçi','Davet et','Güncellemeler','Kontroller','Seçenekler','Emeği Geçenler','Ses','Genel ses','Müzik','Efektler','Dil','Grafikler','Kalite','Düşük','Orta','Yüksek','Hassasiyet','Hikâyeyi sıfırla','Çizgi roman stili','Eski film (S/B)','Atla ▸','Harita','Menü','Araba','Konuş','Yumruk','Ağ','Ağ','Zıpla','Koş','Görünüm','Yükseklik','Sürüş','F: in','F: araba çal','T: konuş','Oda','Kamera: 1. kişi','Kamera: 3. kişi','Rope Man’in İnanılmaz Maceraları','ElMorkius tarafından yapıldı','Görüş alanında bina yok','Ağ için hedef yok','Yakında kimse yok','Yakında araba yok','Arabaları yalnızca serbest modda çalabilirsin','Bir araba sana çarptı!','Arabadan indin','Sivillere vurma!','Yenildin. Merkez meydana dönüyorsun.','Görev tamamlandı!','Hikâye sıfırlandı','Bağlantı kopyalandı']
+};
+const LNAMES=[['es','Español'],['en','English'],['fr','Français'],['de','Deutsch'],['it','Italiano'],['pt','Português'],['ca','Català'],['zh','中文'],['ja','日本語'],['ru','Русский'],['ko','한국어'],['tr','Türkçe']];
+const TRM={};for(const c in LANGS){TRM[c]={};KEYS_ES.forEach((k,i)=>{TRM[c][k]=LANGS[c][i]})}
+function tr(s){const t=TRM[lang];return (t&&t[s])||s}
+const TRI={bPlay:0,bJugar:1,bStory:2,bFree:3,bChr:4,bOnl:5,bInv:6,bUpd:7,bCtl:8,bOpt:9,bCre:10,oSnd:11,oVol:12,oMus:13,oFx:14,oLng:15,oGfx:16,oQ:17,lSens:21,bRst:22,lToon:23,lOld:24,cskip:25,bMp:26,bPs:27,bCar:28,bTalk:29,bHit:30,bNet:31,bWeb:32,bJump:33,bRun:34,bVw:35,mt:44,crT:44,crM:45};
+function applyLang(){
+  for(const id in TRI){const e=$(id);if(e)e.textContent=tr(KEYS_ES[TRI[id]])}
+  const q=$('selQ');if(q){q.options[0].text=tr('Baja');q.options[1].text=tr('Media');q.options[2].text=tr('Alta')}
+  setView(fp);document.documentElement.lang=lang;
+}
+function applyQ(rb,q){
+  if(q!==undefined)qual=q;const dpr=window.devicePixelRatio||1;
+  R.setPixelRatio(qual===0?0.75:qual===1?Math.min(1.25,dpr):Math.min(touchUI?1.5:2,dpr));
+  RAD=qual===0?2:qual===1?3:(touchUI?3:4);S.fog.far=qual===0?200:qual===1?260:(touchUI?260:340);
+  if(rb){resize();lci=1e9;upd();save()}
+}
+function setupOpts(){
+  $('vVol').value=Math.round(vol*100);$('vMus').value=Math.round(vmus*100);$('vFx').value=Math.round(vfx*100);
+  $('vVol').oninput=e=>{vol=e.target.value/100;audioInit();applyVol();save()};
+  $('vMus').oninput=e=>{vmus=e.target.value/100;audioInit();applyVol();save()};
+  $('vFx').oninput=e=>{vfx=e.target.value/100;audioInit();applyVol();save();sfx('hit')};
+  const sl=$('selLang');sl.innerHTML='';LNAMES.forEach(a=>{const o=document.createElement('option');o.value=a[0];o.textContent=a[1];sl.appendChild(o)});sl.value=lang;
+  sl.onchange=()=>{lang=sl.value;applyLang();save()};
+  $('selQ').value=String(qual);$('selQ').onchange=e=>applyQ(true,+e.target.value);
+  $('bTp').onclick=()=>{const k=Object.keys(remotes)[0];if(!k){toast('No hay nadie cerca');return}const r=remotes[k];pos.set(r.tgt.x+3,r.tgt.y+1,r.tgt.z);vel.set(0,0,0);cam.set(0,0,0)};
+}
+let AC=null,mgn=null,musG=null,fxG=null,eng=null,engG=null,musI=0,musNext=0;
+function audioInit(){
+  if(AC){if(AC.state==='suspended')AC.resume();return}
+  try{AC=new (window.AudioContext||window.webkitAudioContext)();
+    mgn=AC.createGain();musG=AC.createGain();fxG=AC.createGain();musG.connect(mgn);fxG.connect(mgn);mgn.connect(AC.destination);
+    eng=AC.createOscillator();eng.type='sawtooth';engG=AC.createGain();engG.gain.value=0;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=400;eng.connect(lp);lp.connect(engG);engG.connect(fxG);eng.start();
+    applyVol();musNext=AC.currentTime+0.1;setInterval(musTick,150)}catch(e){AC=null}
+}
+function applyVol(){if(!AC)return;mgn.gain.value=vol;musG.gain.value=vmus*0.4;fxG.gain.value=vfx}
+function tone(f,d,type,v,sl){if(!AC||vfx<=0)return;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(sl)o.frequency.linearRampToValueAtTime(Math.max(30,f+sl),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(0.001,t+d);o.connect(g);g.connect(fxG);o.start(t);o.stop(t+d+0.02)}
+function noiseB(d,v){if(!AC||vfx<=0)return;const n=Math.floor(AC.sampleRate*d),b=AC.createBuffer(1,n,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;g.gain.value=v;s.connect(g);g.connect(fxG);s.start()}
+function sfx(k){switch(k){case 'punch':noiseB(0.1,0.5);tone(140,0.12,'square',0.3,-70);break;case 'kick':noiseB(0.16,0.7);tone(90,0.2,'square',0.4,-50);break;case 'hit':tone(220,0.08,'triangle',0.35,-100);break;case 'web':tone(1100,0.22,'sawtooth',0.12,-800);noiseB(0.12,0.15);break;case 'jump':tone(260,0.16,'sine',0.3,320);break;case 'hurt':tone(180,0.28,'sawtooth',0.35,-110);break;case 'kill':tone(440,0.1,'triangle',0.3,200);tone(660,0.15,'triangle',0.25,200);break}}
+const SCALE=[220,261.6,293.7,329.6,392,440,523.3,587.3];
+function musTick(){
+  if(!AC||vmus<=0)return;
+  while(musNext<AC.currentTime+0.6){
+    const pat=isNight?[0,2,4,2,5,4,2,0]:[0,4,2,5,4,7,5,2],f=SCALE[pat[(musI>>1)%8]]*(isNight?0.5:1),step=musI%16;
+    if(step%2===0){const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0.0001,musNext);g.gain.linearRampToValueAtTime(0.5,musNext+0.02);g.gain.exponentialRampToValueAtTime(0.001,musNext+0.35);o.connect(g);g.connect(musG);o.start(musNext);o.stop(musNext+0.4)}
+    if(step%8===0){const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f/2;g.gain.setValueAtTime(0.0001,musNext);g.gain.linearRampToValueAtTime(0.6,musNext+0.03);g.gain.exponentialRampToValueAtTime(0.001,musNext+1.2);o.connect(g);g.connect(musG);o.start(musNext);o.stop(musNext+1.3)}
+    musNext+=0.22;musI++;
+  }
+}
+const hitFx=new THREE.Mesh(new THREE.SphereGeometry(0.5,10,8),new THREE.MeshBasicMaterial({color:0xfff2a0,transparent:true,opacity:0.9,fog:false}));hitFx.visible=false;S.add(hitFx);
+let hitFxT=9,shakeT=0;
 let mapOpen=false;
 const mmc=$('mm'),mmg=mmc.getContext('2d'),fmc=$('fm'),fmg=fmc.getContext('2d');
 function cellType(i,j){return i<=-7?2:(hs(i,j,1)<0.12?1:0)}
@@ -1031,11 +1115,14 @@ $('bFree').onclick=()=>startFree();
 $('bJugar').onclick=()=>$('msubs').classList.toggle('on');
 $('bRst').onclick=()=>{try{localStorage.removeItem('telarana-hist')}catch(e){}toast('Historia reiniciada')};
 $('toon').onchange=e=>setToon(e.target.checked);
+(function(){const c=document.createElement('canvas');c.width=c.height=160;const x=c.getContext('2d'),d=x.createImageData(160,160);for(let i=0;i<d.data.length;i+=4){const v=(Math.random()*255)|0;d.data[i]=v;d.data[i+1]=v;d.data[i+2]=v;d.data[i+3]=255}x.putImageData(d,0,0);$('grain').style.backgroundImage='url('+c.toDataURL()+')'})();
+let grainI=0;
+$('oldf').onchange=e=>{const on=e.target.checked;document.body.classList.toggle('oldf',on);cv.classList.toggle('old',on);clearInterval(grainI);if(on)grainI=setInterval(()=>{$('grain').style.backgroundPosition=((Math.random()*160)|0)+'px '+((Math.random()*160)|0)+'px'},80)};
 $('bCrea').onclick=()=>joinOnline(newCode());
 $('bUne').onclick=()=>{const c=($('ocode').value||'').toLowerCase().replace(/[^a-z0-9]/g,'');if(c.length<4){toast('Escribe el código de tu amigo');return}joinOnline(c)};
 $('bSal').onclick=()=>{leaveOnline();$('onst').textContent='Has salido de la sala.'};
 function showPn(n){const cur=document.querySelector('.pn.on'),same=cur&&cur.dataset.pn===n;document.querySelectorAll('.pn').forEach(e=>e.classList.remove('on'));if(!same)document.querySelectorAll('.pn').forEach(e=>{if(e.dataset.pn===n)e.classList.add('on')})}
-$('bUpd').onclick=()=>showPn('upd');$('bCtl').onclick=()=>showPn('ctl');$('bCre').onclick=()=>showPn('cre');$('bChr').onclick=()=>showPn('chr');$('bOnl').onclick=()=>showPn('onl');
+$('bUpd').onclick=()=>showPn('upd');$('bCtl').onclick=()=>showPn('ctl');$('bCre').onclick=()=>showPn('cre');$('bChr').onclick=()=>showPn('chr');$('bOnl').onclick=()=>showPn('onl');$('bOpt').onclick=()=>showPn('opt');
 $('bInv').onclick=()=>{const u=location.href;try{navigator.clipboard.writeText(u).then(()=>toast('Enlace copiado'),()=>toast(u))}catch(e){toast(u)}};
 $('bView').onclick=()=>setView(!fp);
 $('sens').oninput=e=>{sens=+e.target.value;save()};
@@ -1044,7 +1131,7 @@ function buildCharUI(){const box=$('chrs');box.innerHTML='';const hx=v=>'#'+v.to
   CHARS.forEach((c,i)=>{const b=document.createElement('button');b.className='cc'+(i===chIdx?' on':'');
     b.innerHTML='<span class="sw2" style="background:'+hx(c.suit)+'"></span><span class="sw2" style="background:'+hx(c.acc)+'"></span><span class="sw2" style="background:'+hx(c.glow)+'"></span><span><b>'+c.n+'</b><br>'+c.d+'</span>';
     b.onclick=()=>{chIdx=i;applyChar(i);save();buildCharUI()};box.appendChild(b)})}
-applyChar(chIdx);buildCharUI();
+applyChar(chIdx);buildCharUI();applyLang();setupOpts();
 if(touchUI){document.body.classList.add('touch');
   const joy=$('joy'),kn=$('knob');let jid=null;
   const jset=e=>{const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=(e.clientX-cx)/(r.width/2),dy=(e.clientY-cy)/(r.height/2);const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}
@@ -1070,7 +1157,7 @@ if(touchUI){document.body.classList.add('touch');
   hold('bNet',()=>webShot());
 }
 window.addEventListener('resize',resize);
-resize();updSky();upd();requestAnimationFrame(loop);
+applyQ(false);resize();updSky();upd();requestAnimationFrame(loop);
 })();
 </script>
 </body>
