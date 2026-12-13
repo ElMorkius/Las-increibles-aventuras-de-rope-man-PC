@@ -930,18 +930,19 @@ function remotesUpd(dt){
 function presSend(dt){if(!nroom)return;presT-=dt;if(presT>0)return;presT=0.07;try{nroom.presence({x:+pos.x.toFixed(1),y:+pos.y.toFixed(1),z:+pos.z.toFixed(1),yaw:+yaw.toFixed(2),ch:chIdx,nm:pname,dr:drv?1:0,pa:punchT<0.3?1:0}).catch(()=>{})}catch(e){}}
 function newCode(){const a='abcdefghjkmnpqrstuvwxyz23456789';let s='';for(let i=0;i<5;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
 function leaveOnline(){if(nroom){try{nroom.leave()}catch(e){}nroom=null}for(const k in remotes){S.remove(remotes[k].g);delete remotes[k]}onlineOn=false;onCode=''}
-async function joinOnline(code){
+async function joinOnline(code,mode){
   if(!roomNS){toast('El modo online no está disponible en esta versión');return}
   leaveOnline();
-  try{nroom=await roomNS.join('rm-'+code);onCode=code;onlineOn=true;$('onst').textContent='Sala '+code.toUpperCase()+' · pásale este código a tu amigo para que se una.';startFree()}
-  catch(e){nroom=null;onlineOn=false;$('onst').textContent='No se pudo entrar en la sala ('+((e&&e.code)||'error')+'). '+((e&&e.code==='not_permitted')?'Tu cuenta no tiene permiso para usar salas.':'Inténtalo de nuevo.');toast('No se pudo entrar en la sala')}
+  try{nroom=await roomNS.join('rm-'+code,mode);onCode=code;onlineOn=true;$('onst').textContent=mode==='guest'?'Conectado a la sala '+code.toUpperCase()+'.':'Sala '+code.toUpperCase()+' creada · pásale este código a tu amigo para que se una.';startFree()}
+  catch(e){nroom=null;onlineOn=false;const c=(e&&e.code)||'error',M={'peer-unavailable':'Esa sala no existe o su anfitrión ya salió.','unavailable-id':'Ese código ya está en uso. Crea otra sala.',network:'No hay conexión con el servidor. Revisa tu internet.','socket-error':'No hay conexión con el servidor. Revisa tu internet.','server-error':'El servidor no responde. Inténtalo más tarde.',timeout:'No se pudo conectar con tu amigo. Tu red puede bloquear la conexión directa.',not_permitted:'Tu cuenta no tiene permiso para usar salas.'};$('onst').textContent=(M[c]||'No se pudo entrar en la sala.')+' ('+c+')';toast('No se pudo entrar en la sala')}
 }
 (async()=>{
   try{
     if(window.claude&&window.claude.use){const r=await window.claude.use('room');
       if(r){roomNS=r;$('onst').textContent='Online disponible. Crea una sala y pásale el código a tu amigo.'}
       else $('onst').textContent='El modo online no está disponible aquí. Hace falta abrir el juego desde su enlace de claude.ai con tu sesión iniciada.'}
-    else $('onst').textContent='El modo online solo funciona al abrir el juego desde su enlace de claude.ai (no en el APK).';
+    else if(window.Peer){roomNS=mkPeerNS();$('onst').textContent='Online disponible (conexión directa entre jugadores). Crea una sala y pásale el código a tu amigo.'}
+    else $('onst').textContent='El modo online necesita internet. Abre el juego con conexión y vuelve a intentarlo.';
   }catch(e){$('onst').textContent='El modo online no está disponible aquí.'}
 })();
 const KEYS_ES=['Continuar','Jugar','Modo historia','Modo libre','Personajes','Online','Invitar','Actualizaciones','Controles','Opciones','Créditos','Sonido','Volumen general','Música','Efectos','Idioma','Gráficos','Calidad','Baja','Media','Alta','Sensibilidad','Reiniciar historia','Estilo cómic','Cine antiguo (B/N)','Saltar ▸','Mapa','Menú','Coche','Hablar','Golpe','Red','Telaraña','Saltar','Correr','Vista','Altura','Conduciendo','F: salir','F: robar coche','T: hablar con','Sala','Cámara: 1.ª persona','Cámara: 3.ª persona','Las increíbles aventuras de Rope Man','Creado por ElMorkius','Sin edificio a la vista','Sin objetivo para la red','No hay nadie cerca','No hay ningún coche cerca','Solo puedes robar coches en el modo libre','¡Te ha golpeado un coche!','Has salido del coche','¡No golpees a los civiles!','Te han derrotado. Vuelves a la plaza central.','¡Misión cumplida!','Historia reiniciada','Enlace copiado'];
@@ -1007,6 +1008,36 @@ function musTick(){
 }
 const hitFx=new THREE.Mesh(new THREE.SphereGeometry(0.5,10,8),new THREE.MeshBasicMaterial({color:0xfff2a0,transparent:true,opacity:0.9,fog:false}));hitFx.visible=false;S.add(hitFx);
 let hitFxT=9,shakeT=0;
+function mkPeerNS(){
+  return {join:(name,mode)=>new Promise((resolve,reject)=>{
+    const hostId='ropeman-'+name;
+    let peer=null,isHost=false,conns=[],hostConn=null,myId='me',state={},pres={},done=false,tmr=0;
+    const room={
+      peers(){const a=[{peer:myId,isMe:true,sameTab:true,presence:pres}];for(const id in state)if(id!==myId)a.push({peer:id,isMe:false,sameTab:false,presence:state[id]});return a},
+      presence(p){pres=p;if(isHost)state[myId]=p;else if(hostConn&&hostConn.open){try{hostConn.send({t:'p',p:p})}catch(e){}}return Promise.resolve()},
+      connected(){return isHost?!!(peer&&peer.open):!!(hostConn&&hostConn.open)},
+      leave(){clearInterval(tmr);try{if(peer)peer.destroy()}catch(e){}}
+    };
+    const fail=c=>{if(done)return;done=true;try{if(peer)peer.destroy()}catch(e){}reject({code:c})};
+    const asGuest=()=>{
+      try{if(peer)peer.destroy()}catch(e){}
+      peer=new Peer();
+      peer.on('open',id=>{myId=id;hostConn=peer.connect(hostId);
+        hostConn.on('open',()=>{if(!done){done=true;resolve(room)}});
+        hostConn.on('data',d=>{if(d&&d.t==='s')state=d.s||{}});
+        hostConn.on('close',()=>{state={}});
+        setTimeout(()=>{if(!hostConn.open)fail('timeout')},10000)});
+      peer.on('error',e=>fail((e&&e.type)||'error'));
+    };
+    if(mode==='guest'){asGuest();return}
+    peer=new Peer(hostId);setTimeout(()=>{if(!done)fail('network')},12000);
+    peer.on('open',id=>{isHost=true;myId=id;
+      tmr=setInterval(()=>{state[myId]=pres;const msg={t:'s',s:state};conns.forEach(c=>{if(c.open){try{c.send(msg)}catch(e){}}})},80);
+      if(!done){done=true;resolve(room)}});
+    peer.on('connection',c=>{conns.push(c);c.on('data',d=>{if(d&&d.t==='p')state[c.peer]=d.p});c.on('close',()=>{conns=conns.filter(x=>x!==c);delete state[c.peer]})});
+    peer.on('error',e=>{if(e&&e.type==='unavailable-id'&&!isHost&&!mode)asGuest();else fail((e&&e.type)||'error')});
+  })};
+}
 let mapOpen=false;
 const mmc=$('mm'),mmg=mmc.getContext('2d'),fmc=$('fm'),fmg=fmc.getContext('2d');
 function cellType(i,j){return i<=-7?2:(hs(i,j,1)<0.12?1:0)}
@@ -1118,8 +1149,8 @@ $('toon').onchange=e=>setToon(e.target.checked);
 (function(){const c=document.createElement('canvas');c.width=c.height=160;const x=c.getContext('2d'),d=x.createImageData(160,160);for(let i=0;i<d.data.length;i+=4){const v=(Math.random()*255)|0;d.data[i]=v;d.data[i+1]=v;d.data[i+2]=v;d.data[i+3]=255}x.putImageData(d,0,0);$('grain').style.backgroundImage='url('+c.toDataURL()+')'})();
 let grainI=0;
 $('oldf').onchange=e=>{const on=e.target.checked;document.body.classList.toggle('oldf',on);cv.classList.toggle('old',on);clearInterval(grainI);if(on)grainI=setInterval(()=>{$('grain').style.backgroundPosition=((Math.random()*160)|0)+'px '+((Math.random()*160)|0)+'px'},80)};
-$('bCrea').onclick=()=>joinOnline(newCode());
-$('bUne').onclick=()=>{const c=($('ocode').value||'').toLowerCase().replace(/[^a-z0-9]/g,'');if(c.length<4){toast('Escribe el código de tu amigo');return}joinOnline(c)};
+$('bCrea').onclick=()=>joinOnline(newCode(),'host');
+$('bUne').onclick=()=>{const c=($('ocode').value||'').toLowerCase().replace(/[^a-z0-9]/g,'');if(c.length<4){toast('Escribe el código de tu amigo');return}joinOnline(c,'guest')};
 $('bSal').onclick=()=>{leaveOnline();$('onst').textContent='Has salido de la sala.'};
 function showPn(n){const cur=document.querySelector('.pn.on'),same=cur&&cur.dataset.pn===n;document.querySelectorAll('.pn').forEach(e=>e.classList.remove('on'));if(!same)document.querySelectorAll('.pn').forEach(e=>{if(e.dataset.pn===n)e.classList.add('on')})}
 $('bUpd').onclick=()=>showPn('upd');$('bCtl').onclick=()=>showPn('ctl');$('bCre').onclick=()=>showPn('cre');$('bChr').onclick=()=>showPn('chr');$('bOnl').onclick=()=>showPn('onl');$('bOpt').onclick=()=>showPn('opt');
